@@ -1,0 +1,23 @@
+name: pin-lint
+
+# ADR 0760 item 5: every GitHub Actions `uses:` in this repository must be pinned to a 40-character commit SHA, never a
+# tag or branch (a moving ref is a supply-chain hole). This check is required on main, so an unpinned action cannot merge.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pins:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Every action is pinned to a commit SHA
+        shell: bash
+        run: node scripts/check_pins.mjs

@@ -1,0 +1,9 @@
+version: 2
+# ADR 0760 item 5: Dependabot watches the GitHub Actions used in this download repository, so a pinned action SHA is
+# raised for update when a new version ships. The pin-lint check keeps every bump a 40-character commit SHA.
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5

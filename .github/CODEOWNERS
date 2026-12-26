@@ -1,0 +1,3 @@
+# ADR 0760 item 5: every change to this download repository needs the owner's review. Replace the placeholder below with
+# the owner's GitHub handle or team when the repository is created (an OWNER-ONLY step, named in the build status).
+* @REPLACE-WITH-OWNER-HANDLE

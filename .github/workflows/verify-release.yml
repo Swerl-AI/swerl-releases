@@ -1,0 +1,52 @@
+name: verify-release
+
+# ADR 0760 item 5: every published release on this download repository is re-verified independently of the build
+# pipeline that produced it. The checksums must match the installer, an SBOM must be present, and the installer must
+# carry a build-provenance attestation that verifies against the configured source owner. Any failure fails the check,
+# and this check is required on the protected main branch, so a release that does not verify cannot stand unnoticed.
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write   # gh attestation verify uses Sigstore
+    steps:
+      - name: Download the published release assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir assets
+      - name: The checksums match the installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd assets
+          sha256sum -c SHA256SUMS.txt
+      - name: An SBOM is present
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s assets/swerl.cdx.json
+      - name: The installer carries a verifiable build-provenance attestation
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # The owner of the private build repository that signed the attestation (a repository variable the owner sets).
+          SOURCE_OWNER: ${{ vars.SWERL_SOURCE_OWNER }}
+        run: |
+          set -euo pipefail
+          exe="$(ls assets/Swerl-Desktop-Setup-*.exe)"
+          bundle="$(ls assets/*.sigstore.json 2>/dev/null || true)"
+          if [ -z "$bundle" ]; then echo "no attestation bundle in the release (fail closed)"; exit 1; fi
+          if [ -z "$SOURCE_OWNER" ]; then echo "SWERL_SOURCE_OWNER is not set, cannot verify the attestation signer (fail closed)"; exit 1; fi
+          gh attestation verify "$exe" --bundle "$bundle" --owner "$SOURCE_OWNER"
